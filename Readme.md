@@ -18,6 +18,15 @@ Downloads can be found at the link above.
 This page is dedicated to its development.
 Pull-Requests and error reports are welcome.
 
+This page is dedicated to its development.
+Pull-Requests and error reports are welcome.
+
+## Fork Changes (`JxA0`)
+
+This fork of [thomasnordquist/MQTT-Explorer](https://github.com/thomasnordquist/MQTT-Explorer) adds:
+
+* **Natural numeric topic sorting (`a-z (natural 1-9)`):** Sorts numbered topics in numeric order (e.g., `AH1` → `AH4` → `AH11` instead of `AH1`, `AH11`, `AH4`) via Settings → **Topic Order**, and sets it as the default sort order.
+
 ## Quick Start with GitHub Codespaces
 
 The fastest way to start developing is with GitHub Codespaces:
