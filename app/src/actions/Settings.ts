@@ -11,6 +11,14 @@ import { showError } from './Global'
 import { showTree } from './Tree'
 import { TopicViewModel } from '../model/TopicViewModel'
 
+export interface SearchOptions {
+  caseSensitive?: boolean
+  wholeWord?: boolean
+  useRegex?: boolean
+}
+
+const escapeRegExp = (str: string) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
 const settingsIdentifier: StorageIdentifier<Partial<SettingsStateModel>> = {
   id: 'Settings',
 }
@@ -45,12 +53,12 @@ export const storeSettings = () => async (dispatch: Dispatch<any>, getState: () 
 
 export const setAutoExpandLimit =
   (autoExpandLimit: number = 0) =>
-  (dispatch: Dispatch<any>) => {
-    dispatch({
-      autoExpandLimit,
-      type: ActionTypes.SETTINGS_SET_AUTO_EXPAND_LIMIT,
-    })
-  }
+    (dispatch: Dispatch<any>) => {
+      dispatch({
+        autoExpandLimit,
+        type: ActionTypes.SETTINGS_SET_AUTO_EXPAND_LIMIT,
+      })
+    }
 
 export const setTimeLocale = (timeLocale: string) => (dispatch: Dispatch<any>) => {
   dispatch({
@@ -86,71 +94,83 @@ export const toggleHighlightTopicUpdates = () => (dispatch: Dispatch<any>) => {
 
 export const setTopicOrder =
   (topicOrder: TopicOrder = TopicOrder.none) =>
-  (dispatch: Dispatch<any>) => {
-    dispatch({
-      topicOrder,
-      type: ActionTypes.SETTINGS_SET_TOPIC_ORDER,
-    })
-    dispatch(storeSettings())
-  }
-
-export const filterTopics = (filterStr: string) => (dispatch: Dispatch<any>, getState: () => AppState) => {
-  const { tree } = getState().connection
-
-  dispatch({
-    topicFilter: filterStr,
-    type: ActionTypes.SETTINGS_FILTER_TOPICS,
-  })
-
-  if (!filterStr || !tree) {
-    dispatch(batchActions([setAutoExpandLimit(0), showTree(tree) as any]))
-    return
-  }
-
-const topicFilter = filterStr.toLowerCase()
-  let regexFilter: RegExp | null = null
-  try {
-    regexFilter = new RegExp(filterStr, 'i')
-  } catch {
-    // Incomplete or invalid regex while typing — fall back to plain substring match
-  }
-
-  const nodeFilter = (node: q.TreeNode): boolean => {
-    const topicMatches = regexFilter
-      ? regexFilter.test(node.path())
-      : node.path().toLowerCase().indexOf(topicFilter) !== -1
-    if (topicMatches) {
-      return true
+    (dispatch: Dispatch<any>) => {
+      dispatch({
+        topicOrder,
+        type: ActionTypes.SETTINGS_SET_TOPIC_ORDER,
+      })
+      dispatch(storeSettings())
     }
 
-    const messageMatches =
-      node.message &&
-      node.message.payload &&
-      node.message.payload.toUnicodeString().toLowerCase().indexOf(filterStr) !== -1
+export const filterTopics =
+  (filterStr: string, options: SearchOptions = {}) =>
+    (dispatch: Dispatch<any>, getState: () => AppState) => {
+      const { tree } = getState().connection
 
-    return Boolean(messageMatches)
-  }
+      dispatch({
+        topicFilter: filterStr,
+        type: ActionTypes.SETTINGS_FILTER_TOPICS,
+      })
 
-  const resultTree = tree
-    .childTopics()
-    .filter(nodeFilter)
-    .map((node: q.TreeNode<TopicViewModel>) => {
-      const clone = node.unconnectedClone()
-      q.TreeNodeFactory.insertNodeAtPosition(node.path().split('/'), clone)
-      return clone.firstNode()
-    })
-    .reduce((a: q.TreeNode<TopicViewModel>, b: q.TreeNode<TopicViewModel>) => {
-      a.updateWithNode(b)
-      return a
-    }, new q.Tree<TopicViewModel>())
+      if (!filterStr || !tree) {
+        dispatch(batchActions([setAutoExpandLimit(0), showTree(tree) as any]))
+        return
+      }
 
-  const nextTree: q.Tree<TopicViewModel> = resultTree as q.Tree<TopicViewModel>
-  if (tree.updateSource && tree.connectionId) {
-    nextTree.updateWithConnection(tree.updateSource, tree.connectionId, nodeFilter)
-  }
+      const { caseSensitive = false, wholeWord = false, useRegex = false } = options
+      const flags = caseSensitive ? '' : 'i'
+      const normalizedFilter = caseSensitive ? filterStr : filterStr.toLowerCase()
 
-  dispatch(batchActions([setAutoExpandLimit(autoExpandLimitForTree(nextTree)), showTree(nextTree) as any]))
-}
+      let regexFilter: RegExp | null = null
+      if (useRegex || wholeWord) {
+        const pattern = useRegex ? filterStr : escapeRegExp(filterStr)
+        const wrappedPattern = wholeWord ? `\\b(?:${pattern})\\b` : pattern
+        try {
+          regexFilter = new RegExp(wrappedPattern, flags)
+        } catch {
+          // Incomplete or invalid regex while typing — fall back to plain substring match
+        }
+      }
+
+      const matchesText = (text: string): boolean => {
+        if (regexFilter) {
+          return regexFilter.test(text)
+        }
+        const target = caseSensitive ? text : text.toLowerCase()
+        return target.indexOf(normalizedFilter) !== -1
+      }
+
+      const nodeFilter = (node: q.TreeNode<TopicViewModel>): boolean => {
+        if (matchesText(node.path())) {
+          return true
+        }
+
+        const messageMatches =
+          node.message && node.message.payload && matchesText(node.message.payload.toUnicodeString())
+
+        return Boolean(messageMatches)
+      }
+
+      const resultTree = tree
+        .childTopics()
+        .filter(nodeFilter)
+        .map((node: q.TreeNode<TopicViewModel>) => {
+          const clone = node.unconnectedClone()
+          q.TreeNodeFactory.insertNodeAtPosition(node.path().split('/'), clone)
+          return clone.firstNode()
+        })
+        .reduce((a: q.TreeNode<TopicViewModel>, b: q.TreeNode<TopicViewModel>) => {
+          a.updateWithNode(b)
+          return a
+        }, new q.Tree<TopicViewModel>())
+
+      const nextTree: q.Tree<TopicViewModel> = resultTree as q.Tree<TopicViewModel>
+      if (tree.updateSource && tree.connectionId) {
+        nextTree.updateWithConnection(tree.updateSource, tree.connectionId, nodeFilter)
+      }
+
+      dispatch(batchActions([setAutoExpandLimit(autoExpandLimitForTree(nextTree)), showTree(nextTree) as any]))
+    }
 
 function autoExpandLimitForTree(tree: q.Tree<TopicViewModel>) {
   if (!tree) {
