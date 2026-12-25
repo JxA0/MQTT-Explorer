@@ -1,281 +1,215 @@
-import React, { useCallback, useState, useRef } from 'react'
-import Search from '@mui/icons-material/Search'
-import { bindActionCreators } from 'redux'
-import { connect } from 'react-redux'
-import { InputBase, Tooltip } from '@mui/material'
-import { alpha as fade, Theme } from '@mui/material/styles'
-import { withStyles } from '@mui/styles'
-import { settingsActions } from '../../actions'
-import { AppState } from '../../reducers'
-import ClearAdornment from '../helper/ClearAdornment'
-import { useGlobalKeyEventHandler } from '../../effects/useGlobalKeyEventHandler'
-import { KeyCodes } from '../../utils/KeyCodes'
+import React, { useRef } from 'react'
+import { Box, IconButton, InputBase, Tooltip } from '@mui/material'
+import ClearIcon from '@mui/icons-material/Clear'
+import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp'
+import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown'
 
 const CaseSensitiveIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path fillRule="evenodd" clipRule="evenodd" d="M4.02602 3.34176C4.16218 2.93404 4.83818 2.93398 4.97426 3.34176L6.97426 9.34274C6.97526 9.34674 6.97817 9.35544 6.97817 9.35544L7.97426 12.3427C8.06126 12.6047 7.91984 12.8875 7.65786 12.9756C7.60486 12.9926 7.55165 13.0009 7.49965 13.0009C7.29082 13.0008 7.09602 12.868 7.02602 12.6591L6.14028 10.0009H2.86L1.97426 12.6591C1.88728 12.919 1.60634 13.0634 1.34243 12.9746C1.08043 12.8866 0.93902 12.6038 1.02602 12.3418L2.02211 9.35544C2.02311 9.35144 2.02602 9.34274 2.02602 9.34274L4.02602 3.34176ZM3.19399 8.99997H5.80629L4.49965 5.08102L3.19399 8.99997Z"/><path fillRule="evenodd" clipRule="evenodd" d="M11.8581 6.66794C13.165 6.73296 13.9427 7.48427 13.9967 8.69626L13.9997 8.83297V12.5078C13.9957 12.7568 13.809 12.9621 13.568 12.9951L13.4997 13C13.2469 12.9998 13.0376 12.8121 13.0045 12.5683L12.9997 12.5V12.4297C12.3407 12.8066 11.7316 13 11.1666 13C9.94081 12.9998 8.99965 12.1369 8.99965 10.833C8.99967 9.68299 9.79211 8.82889 11.1061 8.66989C11.7279 8.59493 12.3589 8.64164 12.9987 8.80954C12.9915 8.07194 12.6279 7.70704 11.8082 7.66598C11.1672 7.63398 10.7158 7.72415 10.4518 7.90915C10.2258 8.06799 9.91347 8.01301 9.75551 7.78708C9.59671 7.56115 9.65178 7.24878 9.87758 7.09079C10.3165 6.78283 10.9138 6.64715 11.6666 6.6611L11.8581 6.66794ZM12.7965 9.8154C12.2587 9.66749 11.7361 9.62551 11.2262 9.68747C10.4042 9.78747 9.99868 10.2244 9.99868 10.8574C9.99884 11.5881 10.474 12.0242 11.1657 12.0244C11.6196 12.0244 12.1777 11.8137 12.8336 11.3818L12.9987 11.2695V9.87594L12.7965 9.8154Z"/></svg>
+  <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+    <path d="M10.2 12.5h1.1l.4-1.1h1.9l.4 1.1h1.1L13.1 7h-0.9l-2 5.5zm1.8-2.1.7-2 .7 2h-1.4zM1 12.5h1.4l.8-2.1h3.1l.8 2.1h1.4L5.4 3.5H4.1L1 12.5zm2.6-3.3 1.1-3.1 1.1 3.1H3.6z" />
+  </svg>
 )
 
 const WholeWordIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M15.5 12.5C15.776 12.5 16 12.724 16 13V13.5C16 14.327 15.327 15 14.5 15H1.5C0.673 15 0 14.327 0 13.5V13C0 12.724 0.224 12.5 0.5 12.5C0.776 12.5 1 12.724 1 13V13.5C1 13.775 1.224 14 1.5 14H14.5C14.776 14 15 13.775 15 13.5V13C15 12.724 15.224 12.5 15.5 12.5Z"/><path fillRule="evenodd" clipRule="evenodd" d="M4.8584 5.6709C6.16516 5.73603 6.94308 6.48734 6.99707 7.69922L7 7.83594V11.5107C6.996 11.7596 6.80919 11.9649 6.56836 11.998L6.5 12.0029C6.24709 12.0029 6.038 11.8152 6.00488 11.5713L6 11.5029V11.4326C5.341 11.8096 4.73199 12.0029 4.16699 12.0029C2.941 12.0029 2 11.1399 2 9.83594C2.00003 8.68597 2.79247 7.83185 4.10645 7.67285C4.7283 7.59793 5.35918 7.64552 5.99902 7.81348C5.99202 7.07548 5.62762 6.70995 4.80762 6.66895C4.16686 6.637 3.7161 6.72717 3.45215 6.91211C3.22615 7.07111 2.91386 7.01604 2.75586 6.79004C2.5969 6.56404 2.65194 6.25174 2.87793 6.09375C3.31692 5.78579 3.91404 5.65006 4.66699 5.66406L4.8584 5.6709ZM5.79688 8.81836C5.25888 8.67037 4.73558 8.62843 4.22559 8.69043C3.40389 8.79054 2.99902 9.22747 2.99902 9.86035C2.99917 10.5911 3.47413 11.0273 4.16602 11.0273C4.62001 11.0273 5.17799 10.8168 5.83398 10.3848L5.99902 10.2725V8.87891L5.79688 8.81836Z"/><path fillRule="evenodd" clipRule="evenodd" d="M9.55078 2.00586C9.78578 2.02986 9.97307 2.21715 9.99707 2.45215C10 2.46907 10 2.48601 10 2.50293V6.60254C10.418 6.22566 10.9371 6.00293 11.5 6.00293C12.881 6.00293 14 7.34596 14 9.00293C14 10.6599 12.881 12.0029 11.5 12.0029C10.9371 12.0029 10.418 11.7802 10 11.4033V11.5029C10 11.7619 9.80278 11.974 9.55078 12C9.53385 12.003 9.51693 12.0029 9.5 12.0029C9.224 12.0029 9 11.7789 9 11.5029V2.50293C9 2.486 9.00095 2.46907 9.00293 2.45215C9.02793 2.20015 9.241 2.00293 9.5 2.00293C9.51692 2.00293 9.53386 2.00388 9.55078 2.00586ZM11.4355 7.00391C11.0307 7.03208 10.5769 7.31545 10.29 7.82227C10.1232 8.12611 10.018 8.49479 10.002 8.89453C9.99995 8.92952 10 8.96597 10 9.00195C10 9.03795 10.001 9.07438 10.002 9.10938C10.018 9.50814 10.1222 9.87582 10.2891 10.1797C10.576 10.6875 11.0307 10.9728 11.4355 11C11.4565 11.002 11.478 11.002 11.5 11.002C11.522 11.002 11.5435 11.001 11.5645 11C11.9693 10.9728 12.424 10.6875 12.7109 10.1797C12.8778 9.87582 12.982 9.50814 12.998 9.10938C13 9.07438 13 9.03795 13 9.00195C13 8.96597 12.999 8.92952 12.998 8.89453C12.982 8.49479 12.8768 8.12611 12.71 7.82227C12.4231 7.31545 11.9693 7.03109 11.5645 7.00391C11.5435 7.00191 11.522 7.00195 11.5 7.00195C11.478 7.00195 11.4565 7.00291 11.4355 7.00391Z"/></svg>
+  <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+    <path d="M1 11h14v1.5H1V11zm1.3-1.5h1.3l.7-1.9h2.7l.7 1.9H9L6.4 3H5.1L2.3 9.5zm2.4-3.1L5.7 4l1 2.4H4.7zm5.1 3.1h2.4c1.3 0 2.1-.6 2.1-1.6 0-.7-.4-1.2-1.1-1.4.5-.2.9-.7.9-1.3 0-.9-.7-1.5-1.9-1.5H9.8v6.5zm1.3-3.8h1c.6 0 .9.3.9.7s-.3.7-.9.7h-1V5.7zm0 2.7h1.1c.7 0 1.1.3 1.1.8s-.4.8-1.1.8h-1.1V8.4z" />
+  </svg>
 )
 
 const RegexIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M11.498 5H9.705L10.973 3.732C11.168 3.537 11.168 3.22 10.973 3.025C10.778 2.83 10.461 2.83 10.266 3.025L8.998 4.293V2.5C8.998 2.224 8.774 2 8.498 2C8.222 2 7.998 2.224 7.998 2.5V4.293L6.73 3.025C6.535 2.83 6.218 2.83 6.023 3.025C5.828 3.22 5.828 3.537 6.023 3.732L7.291 5H5.498C5.222 5 4.998 5.224 4.998 5.5C4.998 5.776 5.222 6 5.498 6H7.291L6.023 7.268C5.828 7.463 5.828 7.78 6.023 7.975C6.121 8.073 6.249 8.121 6.377 8.121C6.505 8.121 6.633 8.072 6.731 7.975L7.999 6.707V8.5C7.999 8.776 8.223 9 8.499 9C8.775 9 8.999 8.776 8.999 8.5V6.707L10.267 7.975C10.365 8.073 10.493 8.121 10.621 8.121C10.749 8.121 10.877 8.072 10.975 7.975C11.17 7.78 11.17 7.463 10.975 7.268L9.707 6H11.5C11.776 6 12 5.776 12 5.5C12 5.224 11.776 5 11.5 5H11.498ZM5 12C5 12.552 4.552 13 4 13C3.448 13 3 12.552 3 12C3 11.448 3.448 11 4 11C4.552 11 5 11.448 5 12Z"/></svg>
+  <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+    <path d="M10.8 2.5h1.4v3.1l2.6-1.5.7 1.2-2.6 1.5 2.6 1.5-.7 1.2-2.6-1.5v3.1h-1.4V8.3L8.2 9.8l-.7-1.2 2.6-1.5-2.6-1.5.7-1.2 2.6 1.5V2.5zM2.5 11.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z" />
+  </svg>
 )
 
-export interface SearchOptions {
-  caseSensitive: boolean
-  wholeWord: boolean
-  useRegex: boolean
+export interface SearchBarProps {
+  value: string
+  onChange: (value: string) => void
+  placeholder?: string
+  caseSensitive?: boolean
+  onToggleCaseSensitive?: () => void
+  wholeWord?: boolean
+  onToggleWholeWord?: () => void
+  useRegex?: boolean
+  onToggleRegex?: () => void
+  matchCount?: number
+  currentMatchIndex?: number
+  onPrevMatch?: () => void
+  onNextMatch?: () => void
+  onClear?: () => void
+  onKeyDown?: React.KeyboardEventHandler<HTMLInputElement>
 }
 
-function SearchBar(props: {
-  classes: any
-  topicFilter?: string
-  hasConnection: boolean
-  actions: {
-    settings: typeof settingsActions
+export const SearchBar: React.FC<SearchBarProps> = ({
+  value,
+  onChange,
+  placeholder = 'Find',
+  caseSensitive = false,
+  onToggleCaseSensitive,
+  wholeWord = false,
+  onToggleWholeWord,
+  useRegex = false,
+  onToggleRegex,
+  matchCount,
+  currentMatchIndex,
+  onPrevMatch,
+  onNextMatch,
+  onClear,
+  onKeyDown,
+}) => {
+  const inputRef = useRef<HTMLInputElement | null>(null)
+
+  const handleClear = () => {
+    onChange('')
+    onClear?.()
+    inputRef.current?.focus()
   }
-}) {
-  const { actions, classes, hasConnection, topicFilter } = props
 
-  const [hasFocus, setHasFocus] = useState(false)
-  const [caseSensitive, setCaseSensitive] = useState(false)
-  const [wholeWord, setWholeWord] = useState(false)
-  const [useRegex, setUseRegex] = useState(false)
-
-  const inputRef = useRef<HTMLInputElement>(null)
-  const onFocus = useCallback(() => {
-    setHasFocus(true)
-    if (typeof window !== 'undefined' && window.innerWidth <= 768) {
-      if ((window as any).switchToTopicsTab) {
-        ; (window as any).switchToTopicsTab()
-      }
-    }
-  }, [])
-  const onBlur = useCallback(() => setHasFocus(false), [])
-
-  const applyFilter = useCallback(
-    (value: string, options: SearchOptions) => {
-      ; (actions.settings.filterTopics as any)(value, options)
+  const toggleSx = (active: boolean) => ({
+    width: 22,
+    height: 22,
+    p: 0,
+    borderRadius: '3px',
+    border: '1px solid',
+    borderColor: active ? 'primary.main' : 'transparent',
+    bgcolor: active ? 'action.selected' : 'transparent',
+    color: active ? 'primary.main' : 'text.secondary',
+    '&:hover': {
+      bgcolor: active ? 'action.selected' : 'action.hover',
+      color: 'text.primary',
     },
-    [actions.settings]
-  )
-
-  const clearFilter = useCallback(() => {
-    applyFilter('', { caseSensitive, wholeWord, useRegex })
-  }, [applyFilter, caseSensitive, wholeWord, useRegex])
-
-  const onFilterChange = useCallback(
-    (event: React.ChangeEvent<HTMLInputElement>) => {
-      applyFilter(event.target.value, { caseSensitive, wholeWord, useRegex })
-    },
-    [applyFilter, caseSensitive, wholeWord, useRegex]
-  )
-
-  const toggleCaseSensitive = useCallback(() => {
-    const next = !caseSensitive
-    setCaseSensitive(next)
-    applyFilter(topicFilter || '', { caseSensitive: next, wholeWord, useRegex })
-  }, [applyFilter, caseSensitive, wholeWord, useRegex, topicFilter])
-
-  const toggleWholeWord = useCallback(() => {
-    const next = !wholeWord
-    setWholeWord(next)
-    applyFilter(topicFilter || '', { caseSensitive, wholeWord: next, useRegex })
-  }, [applyFilter, caseSensitive, wholeWord, useRegex, topicFilter])
-
-  const toggleUseRegex = useCallback(() => {
-    const next = !useRegex
-    setUseRegex(next)
-    applyFilter(topicFilter || '', { caseSensitive, wholeWord, useRegex: next })
-  }, [applyFilter, caseSensitive, wholeWord, useRegex, topicFilter])
-
-  useGlobalKeyEventHandler(undefined, event => {
-    const isCharacter = event.key.length === 1
-    const isModifierKey = event.metaKey || event.ctrlKey
-    const isAllowedControlCharacter = event.keyCode === KeyCodes.backspace || event.keyCode === KeyCodes.delete
-    const tagNameBlacklist = ['INPUT', 'TEXTAREA', 'RADIO', 'CHECKBOX', 'OPTION', 'FORM']
-
-    const tagElementIsNotBlacklisted =
-      document.activeElement && tagNameBlacklist.indexOf(document.activeElement.tagName) === -1
-
-    if (
-      (isCharacter || isAllowedControlCharacter) &&
-      !isModifierKey &&
-      !event.defaultPrevented &&
-      !hasFocus &&
-      tagElementIsNotBlacklisted &&
-      hasConnection
-    ) {
-      inputRef.current && inputRef.current.focus()
-    }
   })
 
+  const navBtnSx = {
+    width: 24,
+    height: 24,
+    p: 0,
+    borderRadius: '4px',
+    color: 'text.secondary',
+    '&:hover': {
+      bgcolor: 'action.hover',
+      color: 'text.primary',
+    },
+  }
+
+  const hasResults = typeof matchCount === 'number'
+  const matchLabel = !(value ?? "")
+    ? ''
+    : hasResults && matchCount > 0
+      ? `${(currentMatchIndex ?? 0) + 1} of ${matchCount}`
+      : hasResults
+        ? 'No results'
+        : ''
+
   return (
-    <div className={classes.search} role="search">
-      <div className={classes.searchIcon} aria-hidden="true">
-        <Search />
-      </div>
-      <InputBase
-        value={topicFilter}
-        inputProps={{
-          onFocus,
-          onBlur,
-          ref: inputRef,
-          'aria-label': 'Search topics',
+    <Box
+      sx={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: 0.5,
+        px: 0.5,
+        py: 0.35,
+        borderRadius: '4px',
+        bgcolor: 'background.paper',
+        border: '1px solid',
+        borderColor: 'divider',
+        boxShadow: 2,
+      }}
+    >
+      <Box
+        sx={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: 0.25,
+          pl: 1,
+          pr: 0.5,
+          height: 28,
+          minWidth: 220,
+          borderRadius: '3px',
+          border: '1px solid',
+          borderColor: 'divider',
+          '&:focus-within': {
+            borderColor: 'primary.main',
+          },
         }}
-        onChange={onFilterChange}
-        placeholder="Search…"
-        endAdornment={
-          <div className={classes.endAdornment}>
-            <div style={{ width: '24px' }}>
-              <ClearAdornment variant="primary" action={clearFilter} value={topicFilter} />
-            </div>
-            <Tooltip title="Match Case">
-              <button
-                type="button"
-                aria-label="Match Case"
-                aria-pressed={caseSensitive}
-                onClick={toggleCaseSensitive}
-                className={`${classes.optionButton} ${caseSensitive ? classes.optionButtonActive : ''}`}
-              >
-                <CaseSensitiveIcon />
-              </button>
-            </Tooltip>
-            <Tooltip title="Match Whole Word">
-              <button
-                type="button"
-                aria-label="Match Whole Word"
-                aria-pressed={wholeWord}
-                onClick={toggleWholeWord}
-                className={`${classes.optionButton} ${wholeWord ? classes.optionButtonActive : ''}`}
-              >
-                <WholeWordIcon />
-              </button>
-            </Tooltip>
-            <Tooltip title="Use Regular Expression">
-              <button
-                type="button"
-                aria-label="Use Regular Expression"
-                aria-pressed={useRegex}
-                onClick={toggleUseRegex}
-                className={`${classes.optionButton} ${useRegex ? classes.optionButtonActive : ''}`}
-              >
-                <RegexIcon />
-              </button>
-            </Tooltip>
-          </div>
-        }
-        classes={{ root: classes.inputRoot, input: classes.inputInput }}
-      />
-    </div>
+      >
+        <InputBase
+          inputRef={inputRef}
+          value={value ?? ""}
+          onChange={(e) => onChange(e.target.value)}
+          onKeyDown={onKeyDown}
+          placeholder={placeholder}
+          sx={{
+            flex: 1,
+            fontSize: 13,
+            lineHeight: 1.2,
+            '& input': { p: 0 },
+          }}
+        />
+
+        {onToggleCaseSensitive && (
+          <Tooltip title="Match Case (Alt+C)">
+            <IconButton size="small" onClick={onToggleCaseSensitive} sx={toggleSx(caseSensitive)}>
+              <CaseSensitiveIcon />
+            </IconButton>
+          </Tooltip>
+        )}
+
+        {onToggleWholeWord && (
+          <Tooltip title="Match Whole Word (Alt+W)">
+            <IconButton size="small" onClick={onToggleWholeWord} sx={toggleSx(wholeWord)}>
+              <WholeWordIcon />
+            </IconButton>
+          </Tooltip>
+        )}
+
+        {onToggleRegex && (
+          <Tooltip title="Use Regular Expression (Alt+R)">
+            <IconButton size="small" onClick={onToggleRegex} sx={toggleSx(useRegex)}>
+              <RegexIcon />
+            </IconButton>
+          </Tooltip>
+        )}
+
+        {(value?.length ?? 0) > 0 && (
+          <Tooltip title="Clear (Escape)">
+            <IconButton size="small" onClick={handleClear} sx={navBtnSx} aria-label="Clear search">
+              <ClearIcon sx={{ fontSize: 15 }} />
+            </IconButton>
+          </Tooltip>
+        )}
+      </Box>
+
+      {matchLabel && (
+        <Box
+          sx={{
+            px: 0.5,
+            fontSize: 12,
+            whiteSpace: 'nowrap',
+            color: hasResults && matchCount === 0 ? 'error.main' : 'text.secondary',
+          }}
+        >
+          {matchLabel}
+        </Box>
+      )}
+
+      {onPrevMatch && (
+        <Tooltip title="Previous Match (Shift+F3)">
+          <IconButton size="small" onClick={onPrevMatch} sx={navBtnSx} aria-label="Previous match">
+            <KeyboardArrowUpIcon sx={{ fontSize: 18 }} />
+          </IconButton>
+        </Tooltip>
+      )}
+
+      {onNextMatch && (
+        <Tooltip title="Next Match (F3)">
+          <IconButton size="small" onClick={onNextMatch} sx={navBtnSx} aria-label="Next match">
+            <KeyboardArrowDownIcon sx={{ fontSize: 18 }} />
+          </IconButton>
+        </Tooltip>
+      )}
+    </Box>
   )
 }
 
-const mapStateToProps = (state: AppState) => ({
-  topicFilter: state.settings.get('topicFilter'),
-  hasConnection: Boolean(state.connection.connectionId),
-})
-
-const mapDispatchToProps = (dispatch: any) => ({
-  actions: {
-    settings: bindActionCreators(settingsActions, dispatch),
-  },
-})
-
-const styles = (theme: Theme) => ({
-  search: {
-    position: 'relative' as const,
-    borderRadius: theme.shape.borderRadius,
-    backgroundColor: fade(theme.palette.common.white, 0.15),
-    '&:hover': {
-      backgroundColor: fade(theme.palette.common.white, 0.25),
-    },
-    marginRight: theme.spacing(2),
-    marginLeft: 0,
-    flexGrow: 1,
-    maxWidth: '60%',
-
-    [theme.breakpoints.up('md')]: {
-      maxWidth: '35%',
-      marginLeft: theme.spacing(4),
-      width: 'auto' as const,
-    },
-    [theme.breakpoints.up(750)]: {
-      marginLeft: theme.spacing(4),
-      width: 'auto' as const,
-    },
-  },
-  searchIcon: {
-    width: theme.spacing(6),
-    height: '100%',
-    position: 'absolute' as const,
-    pointerEvents: 'none' as const,
-    display: 'flex' as const,
-    alignItems: 'center' as const,
-    justifyContent: 'center' as const,
-  },
-  endAdornment: {
-    display: 'flex' as const,
-    alignItems: 'center' as const,
-    gap: '2px',
-    paddingRight: '6px',
-  },
-  optionButton: {
-    background: 'transparent',
-    border: '1px solid transparent',
-    borderRadius: '3px',
-    color: fade(theme.palette.common.white, 0.7),
-    cursor: 'pointer',
-    display: 'flex' as const,
-    alignItems: 'center' as const,
-    justifyContent: 'center' as const,
-    width: '24px',
-    height: '24px',
-    padding: 0,
-    '&:hover': {
-      backgroundColor: fade(theme.palette.common.white, 0.15),
-      color: theme.palette.common.white,
-    },
-  },
-  optionButtonActive: {
-    backgroundColor: fade(theme.palette.common.white, 0.25),
-    borderColor: fade(theme.palette.common.white, 0.65),
-    color: theme.palette.common.white,
-  },
-  inputRoot: {
-    color: `${theme.palette.common.white} !important`,
-    width: '100%',
-    '& input': {
-      color: `${theme.palette.common.white} !important`,
-    },
-  },
-  inputInput: {
-    paddingTop: theme.spacing(1),
-    paddingRight: theme.spacing(1),
-    paddingBottom: theme.spacing(1),
-    paddingLeft: `${theme.spacing(6)} !important`,
-    transition: theme.transitions.create('width'),
-    width: '100%',
-    color: `${theme.palette.common.white} !important`,
-    fontSize: '16px',
-    '&::placeholder': {
-      color: `${fade(theme.palette.common.white, 0.7)} !important`,
-      opacity: 1,
-    },
-    '&::-webkit-input-placeholder': {
-      color: `${fade(theme.palette.common.white, 0.7)} !important`,
-    },
-    '&::-moz-placeholder': {
-      color: `${fade(theme.palette.common.white, 0.7)} !important`,
-    },
-    [theme.breakpoints.down('md')]: {
-      fontSize: '16px',
-      WebkitAppearance: 'none',
-      touchAction: 'manipulation',
-    },
-  },
-})
-
-export default connect(mapStateToProps, mapDispatchToProps)(withStyles(styles)(SearchBar) as any)
+export default SearchBar
