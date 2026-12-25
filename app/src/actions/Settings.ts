@@ -107,10 +107,18 @@ export const filterTopics = (filterStr: string) => (dispatch: Dispatch<any>, get
     return
   }
 
-  const topicFilter = filterStr.toLowerCase()
+const topicFilter = filterStr.toLowerCase()
+  let regexFilter: RegExp | null = null
+  try {
+    regexFilter = new RegExp(filterStr, 'i')
+  } catch {
+    // Incomplete or invalid regex while typing — fall back to plain substring match
+  }
 
-  const nodeFilter = (node: q.TreeNode<TopicViewModel>): boolean => {
-    const topicMatches = node.path().toLowerCase().indexOf(topicFilter) !== -1
+  const nodeFilter = (node: q.TreeNode): boolean => {
+    const topicMatches = regexFilter
+      ? regexFilter.test(node.path())
+      : node.path().toLowerCase().indexOf(topicFilter) !== -1
     if (topicMatches) {
       return true
     }

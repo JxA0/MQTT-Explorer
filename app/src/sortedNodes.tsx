@@ -9,6 +9,9 @@ export function sortedNodes(settings: SettingsState, treeNode: q.TreeNode<any>):
   if (topicOrder === TopicOrder.abc) {
     edges.sort((a, b) => a.name.localeCompare(b.name))
   }
+  if (topicOrder === TopicOrder.natural) {
+    edges.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }))
+  }
   const nodes = edges.map(edge => edge.target)
   if (topicOrder === TopicOrder.messages) {
     nodes.sort((a, b) => b.leafMessageCount() - a.leafMessageCount())

@@ -5,6 +5,7 @@ export enum TopicOrder {
   none = 'none',
   messages = '#messages',
   abc = 'abc',
+  natural = 'natural',
   topics = '#topics',
 }
 
@@ -48,7 +49,7 @@ export enum ActionTypes {
 const initialState = Record<SettingsStateModel>({
   timeLocale: window.navigator.language,
   autoExpandLimit: 0,
-  topicOrder: TopicOrder.none,
+  topicOrder: TopicOrder.natural,
   highlightTopicUpdates: true,
   valueRendererDisplayMode: 'diff',
   selectTopicWithMouseOver: false,
